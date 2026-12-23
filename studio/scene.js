@@ -46,11 +46,11 @@ const compose = (() => {
     cachedDark={bg,canvas}
     return canvas
   }
-  // Extract the original marketplace pixels. Transparent margins define the glow,
-  // so neither the old product image nor a circular backing appears around them.
+  // Extract the original marketplace pixels. No added glow: the real Market has none,
+  // and it used to hide misplaced glows in the artwork. Neither the old product image nor a circular backing appears around them.
   function restoreControls(g,bg,x,y,w,h,b){
     const tile=document.createElement('canvas')
-    function copy(left,top,size,mask,color){
+    function copy(left,top,size,mask){
       tile.width=tile.height=size
       const c=tile.getContext('2d')
       c.beginPath()
@@ -58,8 +58,6 @@ const compose = (() => {
       c.clip()
       c.drawImage(bg,-left,-top)
       g.save()
-      g.shadowColor=color;g.shadowBlur=11
-      g.drawImage(tile,left,top)
       g.shadowBlur=0;g.shadowColor='rgba(255,255,255,.78)'
       for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){
         g.shadowOffsetX=dx;g.shadowOffsetY=dy
@@ -89,13 +87,9 @@ const compose = (() => {
     matte.lineWidth=2.3
     matte.strokeStyle='white'
     matte.stroke()
-    g.save()
-    g.shadowColor='rgba(255,255,255,.78)'
-    g.shadowBlur=10
     g.drawImage(tile,left,top,side,side)
-    g.restore()
     const size=b+2
-    copy(x+w-b-1,y+h-b-1,size,c=>c.roundRect(0,0,size,size,16),'rgba(255,212,32,.85)')
+    copy(x+w-b-1,y+h-b-1,size,c=>c.roundRect(0,0,size,size,16))
   }
   // Mild edge contrast on the source screenshot, before overlaying original card pixels.
   let crispCache
