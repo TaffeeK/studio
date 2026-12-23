@@ -19,7 +19,7 @@ const compose = (() => {
   }
 
   let cachedDark
-  function darkScene(bg,boxes,bannerHeight,keep=[]){
+  function darkScene(bg,boxes,bannerHeight,keep=[],cart){
     if(cachedDark?.bg===bg)return cachedDark.canvas
     const canvas=document.createElement('canvas'),w=canvas.width=bg.naturalWidth,h=canvas.height=bg.naturalHeight
     const g=canvas.getContext('2d')
@@ -30,66 +30,34 @@ const compose = (() => {
       const r=p[i],green=p[i+1],b=p[i+2],chroma=Math.max(r,green,b)-Math.min(r,green,b)
       if(chroma>=72)continue
       const y=.25*r+.65*green+.1*b,t=1-Math.max(0,chroma-22)/50
-      const delta=(22+.89*(255-y)-y)*t
-      p[i]+=delta;p[i+1]+=delta+2*t;p[i+2]+=delta+7*t
+      const delta=(40+.83*(255-y)-y)*t   // фон тёмного Маркета: 42,40,39
+      p[i]+=delta+2*t;p[i+1]+=delta;p[i+2]+=delta-t
     }
     g.putImageData(frame,0,0)
     const top=boxes.filter(b=>b[1]<400)
     g.beginPath()
     if(bannerHeight!==0)g.rect(0,0,w,bannerHeight??Math.round(55*w/1265))
-    for(const [x,y,width,height] of [...boxes,...keep])g.roundRect(x,y,width,height,15)
+    for(const [x,y,width,height] of [...boxes,...keep])g.roundRect(x,y,width,height,16)
     if(top.length===4&&top[0][2]<185){
       const [x,y,width,height]=top.reduce((a,b)=>a[0]>b[0]?a:b)
       g.roundRect(x+width+12,y,width,height,15)
     }
-    g.clip();g.drawImage(bg,0,0)
+    g.save();g.clip();g.drawImage(bg,0,0);g.restore()
+    for(const b of boxes)g.drawImage(cart,b[0]+214,b[1]+b[4])
     cachedDark={bg,canvas}
     return canvas
   }
-  // Extract the original marketplace pixels. No added glow: the real Market has none,
-  // and it used to hide misplaced glows in the artwork. Neither the old product image nor a circular backing appears around them.
-  function restoreControls(g,bg,x,y,w,h,b){
-    const tile=document.createElement('canvas')
-    function copy(left,top,size,mask){
-      tile.width=tile.height=size
-      const c=tile.getContext('2d')
-      c.beginPath()
-      mask(c)
-      c.clip()
-      c.drawImage(bg,-left,-top)
-      g.save()
-      g.shadowBlur=0;g.shadowColor='rgba(255,255,255,.78)'
-      for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){
-        g.shadowOffsetX=dx;g.shadowOffsetY=dy
-        g.drawImage(tile,left,top)
-      }
-      g.restore()
-    }
-    // Keep the screenshot inside a smooth, supersampled matte. The white
-    // rim hides JPEG colour bleed without retracing the original inner icon.
-    const scale=4,side=36,left=x+w-(w<190?44:43),top=y+9
-    tile.width=tile.height=side*scale
-    const matte=tile.getContext('2d')
-    matte.scale(scale,scale)
-    matte.beginPath()
-    matte.moveTo(18,10.9)
-    matte.bezierCurveTo(13.3,6.1,5.9,8.6,5.9,15.3)
-    matte.bezierCurveTo(5.9,20.3,12.8,25.1,17.1,28)
-    matte.quadraticCurveTo(18,28.6,18.9,28)
-    matte.bezierCurveTo(23.2,25.1,30.1,20.3,30.1,15.3)
-    matte.bezierCurveTo(30.1,8.6,22.7,6.1,18,10.9)
-    matte.closePath()
-    matte.save()
-    matte.clip()
-    matte.drawImage(bg,-left,-top)
-    matte.restore()
-    matte.lineJoin='round'
-    matte.lineWidth=2.3
-    matte.strokeStyle='white'
-    matte.stroke()
-    g.drawImage(tile,left,top,side,side)
-    const size=b+2
-    copy(x+w-b-1,y+h-b-1,size,c=>c.roundRect(0,0,size,size,16))
+  // Сердечко и корзина сняты с настоящих кадров Маркета вместе с прозрачностью (пиксель в пиксель, без добавленного свечения)
+  const controls={}
+  const control=name=>controls[name]??=imageAt('./studio/market-'+name+'.png').catch(e=>{delete controls[name];throw e})
+  // Плашки «Сплит» и «баллы за отзыв»: место и размер как на Маркете при карточке 273 x 364
+  function drawTags(g){
+    const text=(t,x,y,w)=>{g.save();g.translate(x,y);g.scale(w/g.measureText(t).width,1);g.fillText(t,0,0);g.restore()}
+    g.font='bold 12px "YS Text",Arial';g.textBaseline='alphabetic'
+    const plate=(top,w,color)=>{g.fillStyle=color;g.beginPath();g.roundRect(10,top,w,18,4);g.fill();g.fillStyle='white'}
+    plate(313,77,'#2fba82');text('006',13.5,326,26);text('СПЛИТ',42,326,41)
+    plate(335,86,'#ff5c33');text('20',13.5,348,15);text('/',43,348,5.5);text('ОТЗЫВ',51,348,42)
+    g.strokeStyle='white';g.lineWidth=1.3;g.beginPath();g.arc(35,344,4.4,0,7);g.moveTo(32.4,344);g.lineTo(39,344);g.moveTo(35.6,341.4);g.lineTo(35.6,346.4);g.stroke()
   }
   // Mild edge contrast on the source screenshot, before overlaying original card pixels.
   let crispCache
@@ -115,33 +83,27 @@ const compose = (() => {
     if(Object.hasOwn(marketScenes,theme)){
       const entry=marketScenes[theme], request=Symbol()
       pending.set(canvas,request)
-      const bg=await imageAt(entry.url)
+      const [bg,heart,cart]=await Promise.all([imageAt(entry.url),control('heart'),control(dark?'cart-dark':'cart')])
       if(pending.get(canvas)!==request)return canvas
       if(images.size>9)images.delete(images.keys().next().value)
       canvas.width=bg.naturalWidth*density;canvas.height=bg.naturalHeight*density
       const g=canvas.getContext('2d')
       g.scale(density,density)
       g.imageSmoothingQuality='high'
-      const background=dark?darkScene(bg,entry.boxes,entry.bannerHeight,entry.keep):bg
+      const background=dark?darkScene(bg,entry.boxes,entry.bannerHeight,entry.keep,cart):bg
       g.drawImage(density>1&&position?crisp(background):background,0,0)
       if(!position||!cardCanvas.width)return canvas
       const [x,y,w,h,b]=entry.boxes[position-1]||entry.boxes[0]
-      g.save();g.beginPath();g.roundRect(x-.55,y-.55,w+1.1,h+1.1,14)
+      g.save();g.beginPath();g.roundRect(x-.55,y-.55,w+1.1,h+1.1,16)
       g.clip();g.imageSmoothingQuality='high'
-      const scale=Math.max((w+2)/cardCanvas.width,(h+2)/cardCanvas.height)
-      g.drawImage(cardCanvas,x+(w-scale*cardCanvas.width)/2,y+(h-scale*cardCanvas.height)/2,scale*cardCanvas.width,scale*cardCanvas.height)
-      restoreControls(g,bg,x,y,w,h,b)
+      const cw=cardCanvas.width,ch=cardCanvas.height
+      // Фото не 3:4 Маркет не обрезает, а вписывает целиком на светлую подложку
+      const fit=Math.abs(cw/ch*4/3-1)<.01?Math.max((w+2)/cw,(h+2)/ch):Math.min(w/cw,h/ch)
+      g.fillStyle='#f3f2f0';g.fillRect(x-1,y-1,w+2,h+2)
+      g.drawImage(cardCanvas,x+(w-fit*cw)/2,y+(h-fit*ch)/2,fit*cw,fit*ch)
       g.restore()
-      if(tags){
-        g.save()
-        g.translate(x,y);g.scale(w/170,h/227)
-        g.font='bold 8px Arial';g.textBaseline='middle'
-        for(const [top,color,label,width] of [[195,'#16b48a','0·0·6 СПЛИТ',55],[208,'#fa5a34','20 Б / ОТЗЫВ',62]]){
-          g.fillStyle=color;g.beginPath();g.roundRect(5,top,width,11,3);g.fill()
-          g.fillStyle='white';g.fillText(label,8,top+6,width-6)
-        }
-        g.restore()
-      }
+      g.drawImage(heart,x+231,y+10);g.drawImage(cart,x+214,y+b)
+      if(tags){g.save();g.translate(x,y);drawTags(g);g.restore()}
       return canvas
     }
     const scene = scenes[theme];
