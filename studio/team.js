@@ -244,6 +244,8 @@ async function populate(){
  const before=ticket
  try{
   const item=1+catalog.rows.indexOf(activeRow)
+  const variants=({"Steam|Бразилия|BRL":[1,"10 BRL"],"Roblox, в Robux|РФ-СНГ-мир|Robux":[121,"100 ROBUX"],"Apple|Бразилия|BRL":[26,"1 000 BRL","10 000 BRL"],"PlayStation|Гонконг|HKD":[58,"80 HKD"],"Amazon|Австралия|AUD":[90,"10 AUD · Аметист","10 AUD · Мята"],"Nintendo|Австрия|EUR":[122,"15 EUR · Бирюза","15 EUR · Янтарь"],"Netflix|Австралия|AUD":[141,"30 AUD · Золото","30 AUD · Лёд"]})[regionKey]
+  const labels=variants?{F:variants[1],G:variants[2]}:{}
   const make=async letter=>{
    const blob=await api('suggestions/'+letter+'?'+new URLSearchParams({region:regionKey}),undefined,true)
    const data=await new Promise((resolve,reject)=>{
@@ -251,12 +253,12 @@ async function populate(){
     reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)
    })
    const img=new Image();img.src=data;await img.decode()
-   const k=['E','D','C'].includes(letter)?'ИИ '+letter+' '+item:'ИИ '+letter
+   const k=['F','G','E','D','C'].includes(letter)?'ИИ '+letter+' '+item:'ИИ '+letter
    const btn=document.createElement('button')
    btn.dataset.id=k
-   const label=letter==='E'?'Новая серия':letter==='D'?'Серия D':letter==='C'?'Серия C':letter==='A'?'Тёмный':'Светлый'
+   const label=labels[letter]|| (letter==='E'?'Новая серия':letter==='D'?'Серия D':letter==='C'?'Серия C':letter==='A'?'Тёмный':'Светлый')
    img.alt=k+' · '+activeRow.region
-   btn.title=label+' · '+activeRow.values.split(';')[0]+' '+activeRow.currency
+   btn.title=labels[letter]||label+' · '+activeRow.values.split(';')[0]+' '+activeRow.currency
    btn.append(img,label)
    btn.onclick=()=>{if(activeKey===regionKey)load(k)}
    const wrap=document.createElement('div'),plus=document.createElement('button')
@@ -266,9 +268,10 @@ async function populate(){
    wrap.append(btn,plus)
    return {btn:wrap,k,data}
   }
-  const primary=await make('E')
+  const visible=await Promise.all((variants?(labels.G?['F','G']:['F']):['E']).map(make))
+  const primary=visible[0]
   if(rev!==generation||activeKey!==regionKey)return
-  sources[primary.k]=primary.data
+  for(const v of visible)sources[v.k]=v.data
   const older=document.createElement('details'),title=document.createElement('summary'),grid=document.createElement('div')
   title.textContent='Предыдущие варианты'
   grid.className='old-grid'
@@ -278,7 +281,7 @@ async function populate(){
    if(busy||grid.querySelector('img'))return
    busy=true;grid.textContent='Загрузка…'
    try{
-    const old=await Promise.all(['D','C','A','B'].map(make))
+    const old=await Promise.all((variants?['E','D','C','A','B']:['D','C','A','B']).map(make))
     if(rev!==generation)return
     for(const v of old)sources[v.k]=v.data
     grid.replaceChildren(...old.map(v=>v.btn));assets()
@@ -286,8 +289,11 @@ async function populate(){
    finally{busy=false}
   }
   older.ontoggle=()=>{if(older.open)previous()}
-  host.replaceChildren(primary.btn,older)
-  if(ready&&(id.startsWith('ИИ D ')||id.startsWith('ИИ C ')||id==='ИИ A'||id==='ИИ B'))older.open=true
+  const fresh=document.createElement('div')
+  fresh.className='old-grid'
+  fresh.append(...visible.map(v=>v.btn))
+  host.replaceChildren(variants?fresh:primary.btn,older)
+  if(ready&&((variants&&id.startsWith('ИИ E '))||id.startsWith('ИИ D ')||id.startsWith('ИИ C ')||id==='ИИ A'||id==='ИИ B'))older.open=true
   assets()
   if(!baseImage&&!ready&&before===ticket&&!currentPins().length&&!drafts.has(activeKey))await load(primary.k)
  }catch{
