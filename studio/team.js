@@ -7,7 +7,7 @@ if(token){
 }
 const key=localStorage.getItem('via-team')
 if(!key)return viaStore.connect()
-viaStore.use(key)
+viaStore.use(key);viaSheet.use(key)
 const button=document.createElement('button')
 button.textContent='Общие папки'
 document.querySelector('header .row').prepend(button)
@@ -90,7 +90,7 @@ review.id='reviewBox'
 review.innerHTML=`<div class="heading">На согласование<button id="syncReview" title="Обновить статусы" aria-label="Обновить статусы">↻</button></div>
 <label><input type="checkbox" id="reviewCheck" disabled> <span id="reviewLabel">Выбрать вариант</span></label>
 <div id="reviewImage"></div><button id="replaceChoice" hidden>Заменить текущей</button>
-<small id="reviewHint" role="status"></small><a hidden target="_blank" rel="noreferrer" id="sheetLink">Таблица ↗</a>`
+<small id="reviewHint" role="status"></small><small id="sheetNote" role="status"></small><a hidden target="_blank" rel="noreferrer" id="sheetLink">Таблица ↗</a>`
 $('picker').after(review)
 const tick=$('reviewCheck'),replace=$('replaceChoice'),hint=$('reviewHint'),preview=$('reviewImage')
 let picks={},done=new Set(Object.keys(catalog.approved)),syncId=0,writing=false,loaded=false,offline=false
@@ -134,11 +134,12 @@ async function syncChoices(){
  try{
   const [a,b]=await Promise.all([api('selected'),Promise.resolve(null)])
   if(n!==attempt||writing)return
-  picks=a;loaded=true
+  picks=a;loaded=true;syncSheet(a)
   if(b)done=new Set(b)
   refreshChoice()
  }catch{if(n===attempt){loaded=false;updateCheck();hint.textContent='Не удалось обновить выбор. Нажмите ↻.'}}
 }
+const syncSheet=p=>viaSheet.sync(p,s=>{$('sheetNote').textContent=s})
 async function chooseReview(remove){
  const scope=activeKey,before=picks[scope]||''
  tick.checked=!!before
@@ -165,6 +166,7 @@ async function chooseReview(remove){
   }
   await api('selected?'+new URLSearchParams({region:scope,ref,before}),'')
   if(ref)picks[scope]=ref;else delete picks[scope]
+  syncSheet(picks)
   refreshChoice()
  }catch(e){if(scope===activeKey)hint.textContent=e.message}
  finally{writing=false;updateCheck()}
