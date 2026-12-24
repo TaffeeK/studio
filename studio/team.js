@@ -248,6 +248,7 @@ async function populate(){
   const item=1+catalog.rows.indexOf(activeRow)
   const variants=({"Roblox, в валюте|Австралия|AUD":[107,"10 AUD"],"Valorant, в валюте|Австралия|AUD":[152,"5 AUD"],"Valorant, в VP|Россия|VP":[158,"475 VP"],"Blizzard|Великобритания|GBP":[161,"15 GBP"],"Mobile Legends, в Diamonds|РФ-СНГ-мир|Diamonds":[165,"11 Diamonds","55 Diamonds"],"PUBG Mobile, в UC|РФ-СНГ-мир|UC":[166,"10 UC"],"PUBG, в G-Coin|РФ-СНГ-мир|G-Coin":[167,"100 G-Coin"],"PUBG New State, в NC|РФ-СНГ-мир|NC":[168,"300 NC"],"Steam|Бразилия|BRL":[1,"10 BRL"],"Roblox, в Robux|РФ-СНГ-мир|Robux":[121,"100 ROBUX"],"Apple|Австралия|AUD":[23,"2 AUD"],"Apple|Бразилия|BRL":[26,"1 000 BRL","10 000 BRL"],"PlayStation|Гонконг|HKD":[58,"80 HKD"],"Amazon|Австралия|AUD":[90,"10 AUD · Аметист","10 AUD · Мята"],"Nintendo|Австрия|EUR":[122,"15 EUR · Бирюза","15 EUR · Янтарь"],"Netflix|Австралия|AUD":[141,"30 AUD · Золото","30 AUD · Лёд"]})[regionKey]
   const labels=variants?{F:variants[1],G:variants[2]}:{}
+  if(variants&&[107,121,152,158,161,165,166,23].includes(variants[0]))labels.H=labels.F+' · Новый'
   const make=async letter=>{
    const blob=await api('suggestions/'+letter+'?'+new URLSearchParams({region:regionKey}),undefined,true)
    const data=await new Promise((resolve,reject)=>{
@@ -255,7 +256,7 @@ async function populate(){
     reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)
    })
    const img=new Image();img.src=data;await img.decode()
-   const k=['F','G','E','D','C'].includes(letter)?'ИИ '+letter+' '+item:'ИИ '+letter
+   const k=['H','F','G','E','D','C'].includes(letter)?'ИИ '+letter+' '+item:'ИИ '+letter
    const btn=document.createElement('button')
    btn.dataset.id=k
    const label=labels[letter]|| (letter==='E'?'Новая серия':letter==='D'?'Серия D':letter==='C'?'Серия C':letter==='A'?'Тёмный':'Светлый')
@@ -271,6 +272,9 @@ async function populate(){
    return {btn:wrap,k,data}
   }
   const visible=await Promise.all((variants?(labels.G?['F','G']:['F']):['E']).map(make))
+  if(labels.H){
+   try{visible.unshift(await make('H'))}catch(e){console.warn('Новый вариант временно недоступен',e.message)}
+  }
   const primary=visible[0]
   if(rev!==generation||activeKey!==regionKey)return
   for(const v of visible)sources[v.k]=v.data
