@@ -363,7 +363,7 @@ function psnLayout(key){
  const m=/^ИИ ([FG]) (\d+)$/.exec(key)
  if(!m)return null
  const i=+m[2],long=i===26
- return {color:({1:'#55e900',26:'#00c780',58:'#dfff05',90:m[1]==='F'?'#ad31fb':'#00bdba',121:'#00aeff',122:m[1]==='F'?'#08bdda':'#ff8141',141:m[1]==='F'?'#efa637':'#3096ff'})[i]||'#73eaff',box:long?[38,201,413,291]:[27,206,250,335],bolt:long?[214,298,237,333]:[257,281,279,316]}
+ return {color:({107:'#2441e5',152:'#8821da',158:'#00aa93',161:'#e28910',165:'#e30091',166:'#0367ec',167:'#0bbb54',168:'#8c23ef',1:'#55e900',26:'#00c780',58:'#dfff05',90:m[1]==='F'?'#ad31fb':'#00bdba',121:'#00aeff',122:m[1]==='F'?'#08bdda':'#ff8141',141:m[1]==='F'?'#efa637':'#3096ff'})[i]||'#73eaff',box:[107,152,158,161,165,166,167,168].includes(i)?[27,206,236,335]:long?[38,201,413,291]:[27,206,250,335],bolt:[107,152,158,161,165,166,167,168].includes(i)?[244,281,268,317]:long?[214,298,237,333]:[257,281,279,316]}
 }
 const designLayout=key=>psnLayout(key)||series16[key.split('ИИ E ')[1]]||series15[key.split('ИИ D ')[1]]||series8[key.split('ИИ C ')[1]]
 function brandLayer(stack){
