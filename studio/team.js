@@ -256,7 +256,7 @@ async function populate(){
     reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)
    })
    const img=new Image();img.src=data;await img.decode()
-   const k=['I','H','F','G','E','D','C'].includes(letter)?'ИИ '+letter+' '+item:'ИИ '+letter
+   const k=['J','I','H','F','G','E','D','C'].includes(letter)?'ИИ '+letter+' '+item:'ИИ '+letter
    const btn=document.createElement('button')
    btn.dataset.id=k
    const label=labels[letter]|| (letter==='E'?'Новая серия':letter==='D'?'Серия D':letter==='C'?'Серия C':letter==='A'?'Тёмный':'Светлый')
@@ -272,8 +272,9 @@ async function populate(){
    return {btn:wrap,k,data}
   }
   const visible=await Promise.all((variants?(labels.G?['F','G']:['F']):['E']).map(make))
-  if(labels.H){
-   const latest=await Promise.allSettled(['I','H'].map(make))
+  if(variants&&[166,167,168].includes(variants[0]))labels.J=labels.F+' · Правки'
+  if(labels.H||labels.J){
+   const latest=await Promise.allSettled(['J','I','H'].filter(l=>labels[l]).map(make))
    visible.unshift(...latest.filter(v=>v.status==='fulfilled').map(v=>v.value))
   }
   const primary=visible[0]
