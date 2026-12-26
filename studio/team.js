@@ -256,12 +256,12 @@ async function populate(){
     reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)
    })
    const img=new Image();img.src=data;await img.decode()
-   const k=['J','I','H','F','G','E','D','C'].includes(letter)?'ИИ '+letter+' '+item:'ИИ '+letter
+   const k=['K','J','I','H','F','G','E','D','C'].includes(letter)?'ИИ '+letter+' '+item:'ИИ '+letter
    const btn=document.createElement('button')
    btn.dataset.id=k
-   const label=labels[letter]|| (letter==='E'?'Новая серия':letter==='D'?'Серия D':letter==='C'?'Серия C':letter==='A'?'Тёмный':'Светлый')
+   const label=labels[letter]|| (letter==='K'?'По эталону · '+activeRow.values.split(';')[0]+' '+activeRow.currency:letter==='E'?'Новая серия':letter==='D'?'Серия D':letter==='C'?'Серия C':letter==='A'?'Тёмный':'Светлый')
    img.alt=k+' · '+activeRow.region
-   btn.title=labels[letter]||label+' · '+activeRow.values.split(';')[0]+' '+activeRow.currency
+   btn.title=labels[letter]||letter==='K'&&label||label+' · '+activeRow.values.split(';')[0]+' '+activeRow.currency
    btn.append(img,label)
    btn.onclick=()=>{if(activeKey===regionKey)load(k)}
    const wrap=document.createElement('div'),plus=document.createElement('button')
@@ -271,7 +271,7 @@ async function populate(){
    wrap.append(btn,plus)
    return {btn:wrap,k,data}
   }
-  const visible=await Promise.all((variants?(labels.G?['F','G']:['F']):['E']).map(make))
+  const visible=await Promise.all((variants?(labels.G?['F','G']:['F']):['K']).map(make))
   if(variants&&[166,167,168].includes(variants[0]))labels.J=labels.F+' · Правки'
   if(labels.H||labels.J){
    const latest=await Promise.allSettled(['J','I','H'].filter(l=>labels[l]).map(make))
@@ -289,7 +289,7 @@ async function populate(){
    if(busy||grid.querySelector('img'))return
    busy=true;grid.textContent='Загрузка…'
    try{
-    const old=await Promise.all((variants?['E','D','C','A','B']:['D','C','A','B']).map(make))
+    const old=await Promise.all(['E','D','C','A','B'].map(make))
     if(rev!==generation)return
     for(const v of old)sources[v.k]=v.data
     grid.replaceChildren(...old.map(v=>v.btn));assets()
@@ -301,7 +301,7 @@ async function populate(){
   fresh.className='old-grid'
   fresh.append(...visible.map(v=>v.btn))
   host.replaceChildren(variants?fresh:primary.btn,older)
-  if(ready&&((variants&&id.startsWith('ИИ E '))||id.startsWith('ИИ D ')||id.startsWith('ИИ C ')||id==='ИИ A'||id==='ИИ B'))older.open=true
+  if(ready&&(id.startsWith('ИИ E ')||id.startsWith('ИИ D ')||id.startsWith('ИИ C ')||id==='ИИ A'||id==='ИИ B'))older.open=true
   assets()
   if(!baseImage&&!ready&&before===ticket&&!currentPins().length&&!drafts.has(activeKey))await load(primary.k)
  }catch{
