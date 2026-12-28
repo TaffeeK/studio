@@ -273,7 +273,7 @@ async function populate(){
   }
   const visible=await Promise.all((variants?(labels.G?['F','G']:['F']):['K']).map(make))
   if(variants&&[166,167,168].includes(variants[0]))labels.J=labels.F+' · Правки'
-  if(variants&&[58,152,158,161,165].includes(variants[0]))labels.K=labels.F+' · По замечаниям'
+  if(variants&&[58,152,158,161,165,166,167,168].includes(variants[0]))labels.K=labels.F+' · По замечаниям'
   if(labels.H||labels.J||labels.K){
    const latest=await Promise.allSettled(['K','J','I','H'].filter(l=>labels[l]).map(make))
    visible.unshift(...latest.filter(v=>v.status==='fulfilled').map(v=>v.value))
